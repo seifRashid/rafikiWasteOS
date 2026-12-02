@@ -12,12 +12,13 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const vehicleTypeEnum = pgEnum("vehicle_type", [
-  "compactor_truck",
-  "flatbed_truck",
-  "skip_loader",
   "tuk_tuk_cargo",
+  "motorbike",
   "pickup_utility",
   "handcart_crew",
+  "flatbed_truck",
+  "compactor_truck",
+  "skip_loader",
 ]);
 
 export const vehicleStatusEnum = pgEnum("vehicle_status", [
@@ -35,7 +36,7 @@ export const vehicles = pgTable("vehicles", {
   type: vehicleTypeEnum("type").notNull(),
   capacityKg: decimal("capacity_kg", { precision: 10, scale: 2 }).notNull(), // e.g. 10,000 kg
   currentMileageKm: integer("current_mileage_km").default(0).notNull(),
-  nextServiceKm: integer("next_service_km").notNull(),
+  nextServiceKm: integer("next_service_km").default(0).notNull(),
   assignedDriverName: varchar("assigned_driver_name", { length: 128 }),
   assignedDriverPhone: varchar("assigned_driver_phone", { length: 32 }),
   fuelLevelPercent: integer("fuel_level_percent").default(100),

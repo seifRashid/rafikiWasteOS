@@ -19,12 +19,15 @@ export default async function FinanceIncomePage() {
     0
   );
 
-  const activeProjectsWithSpend = projects.filter(
-    (prj) => parseFloat(prj.spentAmount || "0") > 0
-  );
+  const getGrantReceived = (prj: (typeof projects)[number]) => {
+    const rec = parseFloat(prj.receivedAmount || "0");
+    return rec > 0 ? rec : parseFloat(prj.spentAmount || "0");
+  };
+
+  const activeProjectsWithSpend = projects.filter((prj) => getGrantReceived(prj) > 0);
 
   const grantsDisbursedTotal = activeProjectsWithSpend.reduce(
-    (sum, prj) => sum + parseFloat(prj.spentAmount || "0"),
+    (sum, prj) => sum + getGrantReceived(prj),
     0
   );
 
@@ -62,9 +65,9 @@ export default async function FinanceIncomePage() {
       sourceName: prj.donorPartner,
       details: prj.name,
       date: prj.startDate,
-      amount: parseFloat(prj.spentAmount || "0"),
-      currency: "KES",
-      href: "/finance/reports",
+      amount: getGrantReceived(prj),
+      currency: prj.currency || "KES",
+      href: `/finance/grants/${prj.id}`,
     })),
   ].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 

@@ -118,14 +118,13 @@ export default async function DashboardPage() {
   }
 
   data.serviceAlerts.slice(0, 2).forEach((v) => {
-    const remainingKm = v.nextServiceKm - v.currentMileageKm;
     operationalAlerts.push({
       id: `vehicle-${v.id}`,
-      title: `Vehicle ${v.plateNumber} Service`,
-      badge: "DUE SOON",
-      description: `Service due in ${remainingKm.toLocaleString()} km (Odometer: ${v.currentMileageKm.toLocaleString()} km).`,
-      href: "/fleet",
-      cta: "View Fleet",
+      title: `Vehicle ${v.plateNumber}`,
+      badge: "MAINTENANCE",
+      description: `${v.model} is currently marked under maintenance or needs compliance renewal.`,
+      href: "/fleet/maintenance",
+      cta: "Open Maintenance",
       tone: "amber",
     });
   });
@@ -237,7 +236,7 @@ export default async function DashboardPage() {
         />
 
         <StatCard
-          title="Fleet Telemetry"
+          title="Active Fleet"
           value={`${data.operatingVehiclesCount} / ${data.totalVehiclesCount}`}
           subtitle="Vehicles active in registry"
           icon={<Truck className="w-5 h-5 text-slate-800" />}

@@ -105,6 +105,7 @@ export function MobileDrawer({ currentUser }: MobileDrawerProps) {
         { name: "Payments", href: "/finance/payments" },
         { name: "Expenses", href: "/finance/expenses" },
         { name: "Income", href: "/finance/income" },
+        { name: "Donor Grants", href: "/finance/grants" },
         { name: "Reports", href: "/finance/reports" },
       ],
     },

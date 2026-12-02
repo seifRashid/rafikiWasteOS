@@ -9,6 +9,8 @@ import {
   invoices,
   expenses,
   projects,
+  grantDisbursements,
+  grantAuditLogs,
   users,
   roles,
   dispatchSettings,
@@ -23,6 +25,8 @@ import {
   type Invoice,
   type Expense,
   type Project,
+  type GrantDisbursement,
+  type GrantAuditLog,
   type SystemUser,
   type SystemRole,
   type DispatchSetting,
@@ -294,9 +298,7 @@ export async function getDashboardData() {
       outstandingDebt,
       pendingInvoicesCount,
       overdueInvoicesCount,
-      serviceAlerts: allVehicles.filter(
-        (v) => v.nextServiceKm - v.currentMileageKm <= 500 && v.nextServiceKm - v.currentMileageKm > 0
-      ),
+      serviceAlerts: allVehicles.filter((v) => v.status === "maintenance"),
       recentJobs: allJobs.slice(0, 6),
       activeRoutes: allRoutes.slice(0, 3),
       inventoryBatches,
@@ -405,14 +407,12 @@ export async function getHeaderTelemetry(): Promise<HeaderTelemetry> {
 
     const alerts: HeaderTelemetry["alerts"] = [];
 
-    const serviceDue = allVehicles.find(
-      (v) => v.nextServiceKm - v.currentMileageKm <= 500 && v.nextServiceKm - v.currentMileageKm > 0
-    );
-    if (serviceDue) {
+    const inMaintenance = allVehicles.find((v) => v.status === "maintenance");
+    if (inMaintenance) {
       alerts.push({
-        id: `veh-${serviceDue.id}`,
-        title: `Vehicle ${serviceDue.plateNumber}`,
-        description: `Service inspection due in ${(serviceDue.nextServiceKm - serviceDue.currentMileageKm).toLocaleString()} km.`,
+        id: `veh-${inMaintenance.id}`,
+        title: `Vehicle ${inMaintenance.plateNumber}`,
+        description: `${inMaintenance.model} is currently in maintenance.`,
         tone: "amber",
       });
     }
@@ -1721,6 +1721,144 @@ export async function getInvoiceById(id: string): Promise<{
     return rows[0] ?? null;
   } catch (error) {
     console.warn("[DB_QUERY_ERROR: getInvoiceById]", error);
+    return null;
+  }
+}
+
+export interface GrantWithDisbursements {
+  grant: Project;
+  disbursements: GrantDisbursement[];
+  receivedTotal: number;
+  budgetTotal: number;
+  outstandingTotal: number;
+  receivedPct: number;
+}
+
+export async function getGrantsOverview(): Promise<GrantWithDisbursements[]> {
+  try {
+    const [allProjects, allDisbursements] = await Promise.all([
+      db
+        .select()
+        .from(projects)
+        .where(eq(projects.isDeleted, false))
+        .orderBy(desc(projects.createdAt)),
+      db
+        .select()
+        .from(grantDisbursements)
+        .where(eq(grantDisbursements.isDeleted, false))
+        .orderBy(desc(grantDisbursements.receivedDate), desc(grantDisbursements.createdAt)),
+    ]);
+
+    const byProject = new Map<string, GrantDisbursement[]>();
+    allDisbursements.forEach((d) => {
+      const list = byProject.get(d.projectId) || [];
+      list.push(d);
+      byProject.set(d.projectId, list);
+    });
+
+    return allProjects.map((grant) => {
+      const disbursements = byProject.get(grant.id) || [];
+      const disbursementSum = disbursements.reduce(
+        (sum, d) => sum + parseFloat(d.amount || "0"),
+        0
+      );
+      const budgetTotal = parseFloat(grant.budgetAmount || "0");
+      const storedReceived = parseFloat(grant.receivedAmount || "0");
+      const storedSpent = parseFloat(grant.spentAmount || "0");
+      // Use historical disbursements sum when present, otherwise fallback to stored received/spent
+      const receivedTotal =
+        disbursements.length > 0
+          ? disbursementSum
+          : storedReceived > 0
+          ? storedReceived
+          : storedSpent;
+      const outstandingTotal = Math.max(0, budgetTotal - receivedTotal);
+      const receivedPct =
+        budgetTotal > 0 ? Math.min(Math.round((receivedTotal / budgetTotal) * 1000) / 10, 100) : 0;
+
+      return {
+        grant,
+        disbursements,
+        receivedTotal,
+        budgetTotal,
+        outstandingTotal,
+        receivedPct,
+      };
+    });
+  } catch (error) {
+    console.warn("[DB_QUERY_ERROR: getGrantsOverview]", error);
+    return [];
+  }
+}
+
+export async function getGrantById(id: string): Promise<{
+  grant: Project;
+  disbursements: GrantDisbursement[];
+  auditLogs: GrantAuditLog[];
+  linkedExpenses: Expense[];
+  receivedTotal: number;
+  budgetTotal: number;
+  outstandingTotal: number;
+  receivedPct: number;
+} | null> {
+  try {
+    const [projectRows, disbursements, auditLogs, linkedExpenses] = await Promise.all([
+      db
+        .select()
+        .from(projects)
+        .where(and(eq(projects.id, id), eq(projects.isDeleted, false)))
+        .limit(1),
+      db
+        .select()
+        .from(grantDisbursements)
+        .where(
+          and(eq(grantDisbursements.projectId, id), eq(grantDisbursements.isDeleted, false))
+        )
+        .orderBy(desc(grantDisbursements.receivedDate), desc(grantDisbursements.createdAt)),
+      db
+        .select()
+        .from(grantAuditLogs)
+        .where(eq(grantAuditLogs.projectId, id))
+        .orderBy(desc(grantAuditLogs.createdAt)),
+      db
+        .select()
+        .from(expenses)
+        .where(and(eq(expenses.projectId, id), eq(expenses.isDeleted, false)))
+        .orderBy(desc(expenses.expenseDate)),
+    ]);
+
+    const grant = projectRows[0];
+    if (!grant) return null;
+
+    const disbursementSum = disbursements.reduce(
+      (sum, d) => sum + parseFloat(d.amount || "0"),
+      0
+    );
+    const budgetTotal = parseFloat(grant.budgetAmount || "0");
+    const storedReceived = parseFloat(grant.receivedAmount || "0");
+    const storedSpent = parseFloat(grant.spentAmount || "0");
+    const receivedTotal =
+      disbursements.length > 0
+        ? disbursementSum
+        : storedReceived > 0
+        ? storedReceived
+        : storedSpent;
+    const outstandingTotal = Math.max(0, budgetTotal - receivedTotal);
+    const receivedPct =
+      budgetTotal > 0 ? Math.min(Math.round((receivedTotal / budgetTotal) * 1000) / 10, 100) : 0;
+
+    return {
+      grant,
+      disbursements,
+      auditLogs,
+      linkedExpenses,
+      receivedTotal,
+      budgetTotal,
+      outstandingTotal,
+      receivedPct,
+    };
+  } catch (error) {
+    console.warn("[DB_QUERY_ERROR: getGrantById]", error);
     return null;
   }
 }

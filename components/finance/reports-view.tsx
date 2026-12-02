@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   BarChart3,
   Calendar,
@@ -12,6 +13,7 @@ import {
   Percent,
   FolderKanban,
   X,
+  ArrowRight,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/ui/stat-card";
@@ -576,13 +578,22 @@ export function ReportsView({
       {/* NGO Donor Grant Audits */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-            <FolderKanban className="w-4 h-4 text-[#00993F]" />
-            <span>NGO Donor Grant Audits ({filteredProjects.length})</span>
-          </h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <FolderKanban className="w-4 h-4 text-[#00993F]" />
+              <span>NGO Donor Grant Audits ({filteredProjects.length})</span>
+            </h2>
+            <Link
+              href="/finance/grants"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#00993F] hover:underline print:hidden"
+            >
+              <span>Manage Grants</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
 
-          <div className="flex items-center gap-1.5 print:hidden">
-            {["all", "active", "completed", "planning", "on_hold"].map((st) => (
+          <div className="flex flex-wrap items-center gap-1.5 print:hidden">
+            {["all", "active", "pending", "on_hold", "completed", "planning"].map((st) => (
               <button
                 key={st}
                 type="button"
@@ -606,13 +617,16 @@ export function ReportsView({
         ) : (
           filteredProjects.map((prj) => {
             const budget = parseFloat(prj.budgetAmount || "0");
-            const spent = parseFloat(prj.spentAmount || "0");
-            const utilization = budget > 0 ? Math.min(Math.round((spent / budget) * 100), 100) : 0;
+            const receivedVal = parseFloat(prj.receivedAmount || "0");
+            const spentVal = parseFloat(prj.spentAmount || "0");
+            const received = receivedVal > 0 ? receivedVal : spentVal;
+            const utilization = budget > 0 ? Math.min(Math.round((received / budget) * 100), 100) : 0;
+            const cur = prj.currency || "KES";
 
             return (
               <div
                 key={prj.id}
-                className="p-6 rounded-card bg-white border border-[#E3E9E5] shadow-card-elevated"
+                className="p-6 rounded-card bg-white border border-[#E3E9E5] shadow-card-elevated hover:border-[#ADE4C1] transition-colors"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#F0F4F2]">
                   <div>
@@ -621,20 +635,32 @@ export function ReportsView({
                         {prj.projectCode}
                       </span>
                       <Badge variant="primary" dot>
-                        {prj.status}
+                        {prj.status.replace("_", " ")}
                       </Badge>
                     </div>
-                    <h3 className="font-extrabold text-slate-900 text-base mt-2">{prj.name}</h3>
+                    <Link
+                      href={`/finance/grants/${prj.id}`}
+                      className="block font-extrabold text-slate-900 hover:text-[#00993F] text-base mt-2 transition-colors"
+                    >
+                      {prj.name}
+                    </Link>
                     <p className="text-xs text-[#08A6BA] font-semibold mt-0.5">
                       Partner: {prj.donorPartner}
                     </p>
                   </div>
 
-                  <div className="sm:text-right">
+                  <div className="sm:text-right space-y-1">
                     <span className="text-xs text-[#9CA3AF] block font-medium">Grant Term</span>
-                    <span className="text-xs font-bold text-slate-800">
+                    <span className="text-xs font-bold text-slate-800 block">
                       {formatDate(prj.startDate)} — {formatDate(prj.endDate)}
                     </span>
+                    <Link
+                      href={`/finance/grants/${prj.id}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#00993F] hover:underline print:hidden"
+                    >
+                      <span>View Audit Trail</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
                   </div>
                 </div>
 
@@ -642,19 +668,19 @@ export function ReportsView({
                   <div className="p-3 rounded-nested bg-[#F6F8F7] border border-[#E3E9E5]">
                     <span className="text-[#9CA3AF] block">Grant Budget</span>
                     <span className="font-mono text-base font-bold text-slate-900 mt-1 block">
-                      {formatCurrency(budget, "KES")}
+                      {formatCurrency(budget, cur)}
                     </span>
                   </div>
                   <div className="p-3 rounded-nested bg-[#EDF9F1] border border-[#ADE4C1]">
-                    <span className="text-[#00682B] block">Disbursed / Spent ({utilization}%)</span>
+                    <span className="text-[#00682B] block">Funds Received ({utilization}%)</span>
                     <span className="font-mono text-base font-bold text-[#00682B] mt-1 block">
-                      {formatCurrency(spent, "KES")}
+                      {formatCurrency(received, cur)}
                     </span>
                   </div>
                   <div className="p-3 rounded-nested bg-[#F6F8F7] border border-[#E3E9E5]">
-                    <span className="text-[#9CA3AF] block">Remaining Balance</span>
+                    <span className="text-[#9CA3AF] block">Outstanding Balance</span>
                     <span className="font-mono text-base font-bold text-slate-800 mt-1 block">
-                      {formatCurrency(Math.max(0, budget - spent), "KES")}
+                      {formatCurrency(Math.max(0, budget - received), cur)}
                     </span>
                   </div>
                   <div className="p-3 rounded-nested bg-[#EEFBFD] border border-[#B6EEF5]">
