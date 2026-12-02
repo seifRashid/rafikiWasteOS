@@ -156,3 +156,36 @@ export async function createExpenseAction(rawInput: unknown) {
     return { success: false, error: "Failed to log operational expense." };
   }
 }
+
+const DeleteExpenseSchema = z.object({
+  expenseId: z.string().uuid(),
+});
+
+export async function deleteExpenseAction(rawInput: unknown) {
+  try {
+    const parsed = DeleteExpenseSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return { success: false, error: "Invalid expense ID" };
+    }
+
+    await db
+      .update(expenses)
+      .set({
+        isDeleted: true,
+        deletedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(expenses.id, parsed.data.expenseId));
+
+    revalidatePath("/finance");
+    revalidatePath("/finance/overview");
+    revalidatePath("/finance/expenses");
+    revalidatePath("/finance/reports");
+    revalidatePath("/");
+
+    return { success: true };
+  } catch (error) {
+    console.error("[ACTION_ERROR: deleteExpenseAction]", error);
+    return { success: false, error: "Failed to delete expense." };
+  }
+}

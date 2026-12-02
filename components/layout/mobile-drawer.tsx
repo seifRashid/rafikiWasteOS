@@ -92,7 +92,6 @@ export function MobileDrawer({ currentUser }: MobileDrawerProps) {
         { name: "Waste Records", href: "/waste/records" },
         { name: "Materials", href: "/waste/materials" },
         { name: "Inventory", href: "/waste/inventory" },
-        { name: "Processing", href: "/waste/processing" },
         { name: "Sales", href: "/waste/sales" },
       ],
     },
