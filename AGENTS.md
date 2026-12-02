@@ -593,3 +593,17 @@ When assigned a task on Rafiki WasteOS, AI coding agents must follow this sequen
 2. Check for missing loading skeletons or unhandled empty states.
 3. Verify WCAG AA color contrast (especially ensuring Solar Amber `#FECA36` is paired with dark text).
 4. Summarize changes clearly, highlighting database schema migrations and architectural additions.
+
+
+---
+
+## 13. Modular SaaS Architecture & Data Consistency Standard (Permanent Requirement)
+
+Rafiki WasteOS is built as a **modular, multi-tenant-ready SaaS platform** where clients can subscribe to individual modules (**Customers**, **Waste Management**, **Finance**, **Fleet Management**, **Asset Management**) independently or in any combination.
+
+All future features and modifications MUST follow these rules:
+
+1. **Zero Hardcoded or Fabricated Metrics:** Every KPI, chart, table, and alert must reflect live Neon PostgreSQL records via shared Drizzle queries. Never use hardcoded fallback numbers (`|| 3`, `|| 68.4`, etc.) or placeholder rows.
+2. **Independent Module Operation:** Never require a tenant to have another optional module populated or enabled for a module's core workflows to work. Cross-module FKs (e.g., `expenses.vehicleId`, `collectionJobs.vehicleId`, `assets.assignedClientId`) must remain nullable (`onDelete: "set null"`).
+3. **Use the Module Registry (`lib/modules/registry.ts`):** Register new routes and cross-module UI sections against `ModuleKey` (`customers`, `waste`, `finance`, `fleet`, `assets`, `operations`, `reports`, `settings`) so subscription gating works automatically.
+4. **Tenant Isolation Readiness:** Keep all server queries and mutations scoped through authenticated staff/client sessions (`getCurrentUser()`), avoiding global unscoped mutations and keeping `database-design.md` up to date whenever tables or relationships change.

@@ -104,3 +104,35 @@ users (1) ──────────< grant_audit_logs (N)          [perform
 clients (1) ────────< invoices (N)                  [client_id, CASCADE]
 vehicles (1) ───────< expenses (N)                  [vehicle_id, SET NULL]
 ```
+
+---
+
+## 4. Modular SaaS Architecture & Cross-Module Dependency Matrix
+
+Rafiki WasteOS is architected so each core module (**Customers**, **Waste Management**, **Finance**, **Fleet Management**, and **Asset Management**) can operate independently or combine seamlessly when a tenant subscribes to multiple modules.
+
+The canonical module registry and entitlement helpers live in [`lib/modules/registry.ts`](file:///c:/Users/HomePC/Desktop/my%20things/Antigravity/rafikiWasteOS/my-app/lib/modules/registry.ts).
+
+| Module (`ModuleKey`) | Owned Tables | Standalone Capability | Optional Integrations (When Paired) |
+| :--- | :--- | :--- | :--- |
+| **Customers** (`customers`) | `clients`, `service_requests`, `complaints` | Full CRM, contracts, schedules, portal access, and support tickets without requiring Finance or Fleet. | Links to `collection_jobs` (Operations), `invoices` (Finance), and `assets` (Asset Management). |
+| **Waste Management** (`waste`) | `waste_materials`, `recyclable_inventory` | Standalone material catalog, intake/sorting batches, stock tracking, and scrap sales (`intake_job_id` is nullable). | Auto-ingests completed `collection_jobs` (Operations) and feeds scrap sales revenue into Finance Overview, Income, and P&L Reports. |
+| **Finance** (`finance`) | `invoices`, `expenses`, `projects`, `grant_disbursements`, `grant_audit_logs` | Invoices (QR + PDF), payments, OPEX expenses, donor grants, and period-based P&L (`expenses.vehicle_id` and `expenses.project_id` are nullable). | Joins `clients` (Customers) for billing details, `recyclable_inventory` (Waste) for scrap revenue, and `vehicles` (Fleet) for vehicle-attributed OPEX. |
+| **Fleet Management** (`fleet`) | `vehicles` | Standalone light/heavy vehicle registry (tuk-tuks, motorbikes, pickups, trucks), driver assignments, and compliance renewals. | Optional `vehicle_id` (`SET NULL`) on `collection_jobs`, `routes`, and `expenses`. |
+| **Asset Management** (`assets`) | `container_types`, `assets` | Standalone bin/skip inventory and depot machinery registry (`assigned_client_id` is nullable). | Computes client bin allocations when paired with `clients` (Customers). |
+
+### Controlled Dependency Rules
+1. **Cross-module Foreign Keys MUST be nullable (`ON DELETE SET NULL`)** unless one entity cannot exist without the other (e.g., `grant_disbursements.project_id` within the same Finance module).
+2. **Never hardcode fallback counts or static data** when a companion module is empty or unsubscribed; always degrade gracefully to `0` or an explicit empty state.
+3. **Use shared query services (`server/db/queries.ts`)** rather than duplicating SQL or business calculations across pages.
+
+---
+
+## 5. Multi-Tenant Isolation & Subscription Entitlements Blueprint
+
+To support multiple independent SaaS organizations (tenants) without disrupting current single-tenant operations, the schema is designed for a progressive rollout:
+
+1. **Tenant Registry (`tenants` — Planned):** `id (uuid PK)`, `slug (unique)`, `name`, `country_code`, `default_currency`, `status`, `created_at`.
+2. **Module Subscriptions (`tenant_module_subscriptions` — Planned):** `id`, `tenant_id (FK -> tenants.id)`, `module_key (varchar)`, `is_enabled (boolean)`, `plan_tier`, `starts_at`, `expires_at`.
+3. **Tenant Data Isolation:** Add `tenant_id (uuid NOT NULL, indexed)` to root tables (`users`, `clients`, `vehicles`, `assets`, `container_types`, `waste_materials`, `recyclable_inventory`, `routes`, `collection_jobs`, `invoices`, `expenses`, `projects`) and enforce `eq(table.tenantId, currentUser.tenantId)` in all server queries and Server Actions (backed by PostgreSQL Row-Level Security where appropriate).
+4. **Runtime Module Gating:** [`lib/modules/registry.ts`](file:///c:/Users/HomePC/Desktop/my%20things/Antigravity/rafikiWasteOS/my-app/lib/modules/registry.ts) already provides `resolveEnabledModules()` and `isModuleEnabled()` so navigation, route guards, and cross-module UI widgets can toggle cleanly per tenant subscription.

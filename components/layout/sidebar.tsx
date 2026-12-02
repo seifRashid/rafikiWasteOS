@@ -19,23 +19,31 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth/client";
+import {
+  isModuleEnabled,
+  resolveEnabledModules,
+  type ModuleKey,
+} from "@/lib/modules/registry";
 
 interface NavSubItem {
   name: string;
   href: string;
   badge?: string;
   alert?: boolean;
+  moduleKey?: ModuleKey;
 }
 
 interface NavSection {
   id: string;
   title: string;
   icon: React.ElementType;
+  moduleKey?: ModuleKey;
   items: NavSubItem[];
 }
 
 interface SidebarProps {
   className?: string;
+  enabledModules?: ModuleKey[];
   currentUser?: {
     fullName: string;
     roleTitle: string;
@@ -45,10 +53,11 @@ interface SidebarProps {
   };
 }
 
-export function Sidebar({ className, currentUser }: SidebarProps) {
+export function Sidebar({ className, enabledModules, currentUser }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const activeModules = resolveEnabledModules(enabledModules);
 
   useEffect(() => {
     setPendingHref(null);
@@ -56,11 +65,12 @@ export function Sidebar({ className, currentUser }: SidebarProps) {
 
   const activePath = pendingHref || pathname;
 
-  const navSections: NavSection[] = [
+  const rawNavSections: NavSection[] = [
     {
       id: "operations",
       title: "OPERATIONS",
       icon: Truck,
+      moduleKey: "operations",
       items: [
         { name: "Collections", href: "/operations/collections" },
         { name: "Routes", href: "/operations/routes" },
@@ -112,10 +122,10 @@ export function Sidebar({ className, currentUser }: SidebarProps) {
       title: "FLEET & ASSETS",
       icon: Truck,
       items: [
-        { name: "Vehicles", href: "/fleet/vehicles" },
-        { name: "Maintenance", href: "/fleet/maintenance", alert: true },
-        { name: "Fuel", href: "/fleet/fuel" },
-        { name: "Assets", href: "/fleet/assets" },
+        { name: "Vehicles", href: "/fleet/vehicles", moduleKey: "fleet" },
+        { name: "Maintenance", href: "/fleet/maintenance", alert: true, moduleKey: "fleet" },
+        { name: "Fuel", href: "/fleet/fuel", moduleKey: "fleet" },
+        { name: "Assets", href: "/fleet/assets", moduleKey: "assets" },
       ],
     },
     {
@@ -133,6 +143,7 @@ export function Sidebar({ className, currentUser }: SidebarProps) {
       id: "settings",
       title: "SETTINGS",
       icon: Settings,
+      moduleKey: "settings",
       items: [
         { name: "Users", href: "/settings/users" },
         { name: "Roles", href: "/settings/roles" },
@@ -142,6 +153,16 @@ export function Sidebar({ className, currentUser }: SidebarProps) {
       ],
     },
   ];
+
+  const navSections: NavSection[] = rawNavSections
+    .map((section) => {
+      const sectionKey = section.moduleKey ?? (section.id as ModuleKey);
+      const visibleItems = section.items.filter((item) =>
+        isModuleEnabled(activeModules, item.moduleKey ?? sectionKey)
+      );
+      return { ...section, items: visibleItems };
+    })
+    .filter((section) => section.items.length > 0);
 
   // Keep open sections state. All sections can be open or toggled.
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
