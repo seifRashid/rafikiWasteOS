@@ -136,3 +136,24 @@ To support multiple independent SaaS organizations (tenants) without disrupting 
 2. **Module Subscriptions (`tenant_module_subscriptions` — Planned):** `id`, `tenant_id (FK -> tenants.id)`, `module_key (varchar)`, `is_enabled (boolean)`, `plan_tier`, `starts_at`, `expires_at`.
 3. **Tenant Data Isolation:** Add `tenant_id (uuid NOT NULL, indexed)` to root tables (`users`, `clients`, `vehicles`, `assets`, `container_types`, `waste_materials`, `recyclable_inventory`, `routes`, `collection_jobs`, `invoices`, `expenses`, `projects`) and enforce `eq(table.tenantId, currentUser.tenantId)` in all server queries and Server Actions (backed by PostgreSQL Row-Level Security where appropriate).
 4. **Runtime Module Gating:** [`lib/modules/registry.ts`](file:///c:/Users/HomePC/Desktop/my%20things/Antigravity/rafikiWasteOS/my-app/lib/modules/registry.ts) already provides `resolveEnabledModules()` and `isModuleEnabled()` so navigation, route guards, and cross-module UI widgets can toggle cleanly per tenant subscription.
+
+---
+
+## 6. Workspace Module Entitlements (`server/db/schema/entitlements.ts`)
+
+Supports dedicated single-tenant deployments where Rafiki WasteOS Platform Owners privately assign, toggle, or schedule expiration for individual modules via `/platform-admin`.
+
+### `workspace_module_entitlements`
+
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `uuid` | PK, defaultRandom | Unique entitlement row ID |
+| `module_key` | `varchar(32)` | UNIQUE, NOT NULL | Canonical `ModuleKey` (`operations`, `customers`, `waste`, `finance`, `fleet`, `assets`, `reports`, `settings`) |
+| `is_enabled` | `boolean` | NOT NULL, default `true` | Whether the module is active for this client workspace |
+| `plan_tier` | `varchar(32)` | NOT NULL, default `'standard'` | Subscription tier (`starter`, `standard`, `enterprise`, `custom`) |
+| `expires_at` | `date` | Nullable | Optional module expiration date (automatically disables module when passed) |
+| `notes` | `text` | Nullable | Internal owner-only licensing/billing notes |
+| `updated_by_email` | `varchar(255)` | Nullable | Platform owner email who last updated the entitlement |
+| `created_at` / `updated_at` | `timestamptz` | NOT NULL | Audit timestamps |
+
+- **Access Control:** `/platform-admin` and `server/actions/entitlements.ts` enforce `RAFIKI_PLATFORM_OWNER_EMAILS` (fail-closed in production; returns 404 to non-owners including client `super_admin`s).

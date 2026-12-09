@@ -8,3 +8,4 @@ export * from "./users";
 export * from "./customer-support";
 export * from "./materials";
 export * from "./containers";
+export * from "./entitlements";

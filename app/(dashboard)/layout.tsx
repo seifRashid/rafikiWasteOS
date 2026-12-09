@@ -2,6 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/server";
 import { getHeaderTelemetry } from "@/server/db/queries";
+import { getWorkspaceEntitlements } from "@/lib/modules/server";
 import { AppShell } from "@/components/layout/app-shell";
 
 export const dynamic = "force-dynamic";
@@ -31,10 +32,17 @@ export default async function DashboardLayout({
     redirect("/portal");
   }
 
-  const telemetry = await getHeaderTelemetry();
+  const [telemetry, entitlementsData] = await Promise.all([
+    getHeaderTelemetry(),
+    getWorkspaceEntitlements(),
+  ]);
 
   return (
-    <AppShell currentUser={user} telemetry={telemetry}>
+    <AppShell
+      currentUser={user}
+      telemetry={telemetry}
+      enabledModules={entitlementsData.enabledModuleKeys}
+    >
       {children}
     </AppShell>
   );
