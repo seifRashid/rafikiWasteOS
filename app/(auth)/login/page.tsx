@@ -15,7 +15,6 @@ import {
   Shield,
   ArrowRight,
   Truck,
-  Sparkles,
   CheckCircle2,
 } from "lucide-react";
 
@@ -187,88 +186,6 @@ function LoginForm() {
           )}
         </button>
       </form>
-
-      {/* Quick Fill Demo Logins */}
-      <div className="mt-5 p-3 rounded-[14px] bg-[#F6F8F7] border border-[#E3E9E5]">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-bold text-[#111827] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#FECA36]" /> Quick Demo Accounts
-          </span>
-          <span className="text-[10px] font-mono text-[#9CA3AF]">Pass: RafikiDemo2026!</span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("driver@rafikiwaste.co.ke");
-              setPassword("RafikiDemo2026!");
-            }}
-            className="px-2 py-1 text-left text-[11px] font-medium bg-white hover:bg-[#EDF9F1] hover:text-[#00993F] border border-[#E3E9E5] rounded-[8px] truncate transition-colors"
-          >
-            🚛 Driver
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("operations@rafikiwaste.co.ke");
-              setPassword("RafikiDemo2026!");
-            }}
-            className="px-2 py-1 text-left text-[11px] font-medium bg-white hover:bg-[#EDF9F1] hover:text-[#00993F] border border-[#E3E9E5] rounded-[8px] truncate transition-colors"
-          >
-            📋 Operations
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("finance@rafikiwaste.co.ke");
-              setPassword("RafikiDemo2026!");
-            }}
-            className="px-2 py-1 text-left text-[11px] font-medium bg-white hover:bg-[#EDF9F1] hover:text-[#00993F] border border-[#E3E9E5] rounded-[8px] truncate transition-colors"
-          >
-            💳 Finance
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("mrf@rafikiwaste.co.ke");
-              setPassword("RafikiDemo2026!");
-            }}
-            className="px-2 py-1 text-left text-[11px] font-medium bg-white hover:bg-[#EDF9F1] hover:text-[#00993F] border border-[#E3E9E5] rounded-[8px] truncate transition-colors"
-          >
-            ⚖️ MRF / Depot
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("fleet@rafikiwaste.co.ke");
-              setPassword("RafikiDemo2026!");
-            }}
-            className="px-2 py-1 text-left text-[11px] font-medium bg-white hover:bg-[#EDF9F1] hover:text-[#00993F] border border-[#E3E9E5] rounded-[8px] truncate transition-colors"
-          >
-            🔧 Fleet
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("newstaff@rafikiwaste.co.ke");
-              setPassword("RafikiDemo2026!");
-            }}
-            className="px-2 py-1 text-left text-[11px] font-medium bg-white hover:bg-[#FFF8D6] hover:text-[#785608] border border-[#FECA36] rounded-[8px] truncate transition-colors text-[#785608]"
-          >
-            ⏳ Pending Staff
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEmail("client@safaripark.co.ke");
-              setPassword("RafikiDemo2026!");
-            }}
-            className="col-span-2 px-2 py-1.5 text-center text-[11px] font-bold bg-[#EDF9F1] hover:bg-[#D3F3DE] text-[#00682B] border border-[#ADE4C1] rounded-[8px] truncate transition-colors"
-          >
-            🏨 Client Portal Demo (Safari Park Hotel)
-          </button>
-        </div>
-      </div>
 
       {/* Switcher & Register Links */}
       <div className="mt-5 pt-4 border-t border-[#E3E9E5] space-y-3 text-center">
